@@ -2,39 +2,36 @@ import argparse
 import os
 import re
 import subprocess
+import tomllib
 from pathlib import Path
-from typing import Dict, List
-
-import tomli
 
 
-def __get_url() -> str:
+def extract_url(argv: list[str] | None = None) -> str:
     parser = argparse.ArgumentParser(description="Choosing your browser for you.")
     parser.add_argument("url", type=str, nargs=1)
-    args = parser.parse_args()
-    return args.url[0]
+    return parser.parse_args(argv).url[0]
 
 
-def __read_config() -> Dict[str, Dict[str, str | List[str]]]:
+def read_config() -> dict[str, dict[str, str | list[str]]]:
     config_path = Path(os.environ.get("XDG_CONFIG_HOME", "~/.config")).expanduser() / "brooser.conf"
     with open(config_path, "rb") as f:
-        return tomli.load(f)
+        return tomllib.load(f)
 
 
-def main():
-    url = __get_url()
-    configuration = __read_config()
-
-    for key in configuration.keys():
-        if key == "default":
+def select_command(url: str, profiles: dict[str, dict[str, str | list[str]]]) -> list[str]:
+    profile = profiles["default"]
+    for name, candidate in profiles.items():
+        if name != "default" and any(re.match(pattern, url) for pattern in candidate.get("urls", [])):
+            profile = candidate
             break
+    command = profile["command"]
+    assert isinstance(command, str)
+    return command.split(" ")
 
-        for pattern in configuration[key]["urls"]:
-            if re.match(pattern, url):
-                subprocess.Popen(configuration[key]["command"].replace("%url", url).split(" "))
-                exit(0)
 
-    subprocess.Popen(configuration["default"]["command"].replace("%url", url).split(" "))
+def main() -> None:
+    url = extract_url()
+    subprocess.Popen([argument.replace("%url", url) for argument in select_command(url, read_config())])
 
 
 if __name__ == "__main__":
