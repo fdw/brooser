@@ -20,6 +20,6 @@ command = "firefox %url"
 You also need to define the fallback command, called `default`.
 
 ## Installation
-1. Somehow install it on your system.
+1. Install `brooser` somehow. It is on [PyPI](https://pypi.org/project/brooser/), so `pipx install --user brooser` works.
 2. Add `brooser.desktop` to your system.
 3. Set `brooser.desktop` as your default handler for HTTP, HTTPS etc.
